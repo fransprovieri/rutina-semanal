@@ -336,3 +336,12 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 .sheet { max-height: 92vh; max-height: 92dvh; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
 .sheet > * { flex-shrink: 0; }
 @media (min-width: 900px) { .sheet { max-height: 88vh; max-height: 88dvh; } }
+
+/* Progreso simple: últimas 4 semanas */
+.mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.mgrid .h { font-size: 12px; text-align: center; color: var(--muted); }
+.mday { position: relative; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; background: var(--track); font-size: 14px; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.mday.on { background: var(--ink); color: #FFF; }
+.mday.fut { opacity: 0.35; }
+.mday.now { outline: 2px solid #FFF; outline-offset: 1px; }
+.mday i { position: absolute; right: -1px; bottom: -1px; font-style: normal; font-size: 10px; min-width: 16px; height: 16px; border-radius: 999px; background: #FFF; color: var(--ink); display: flex; align-items: center; justify-content: center; }

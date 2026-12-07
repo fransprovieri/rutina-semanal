@@ -117,44 +117,10 @@
   // ---------- Vistas ----------
   function vistaHoy() {
     const f = UI.fecha;
-    const d = parse(f).getDay();
-    const n = diaDesafio(f);
+    const dt = parse(f), d = dt.getDay();
     const c = peekChecks(S.user, f);
-    const nombre = D.usuarios.find((u) => u.id === S.user).nombre;
-    const hello = `<div class="hello"><h1>hola, <em>${esc(nombre.toLowerCase())}</em></h1><p>${esc(fechaLarga(f))}${f === hoy() ? ' · hoy' : ''}</p></div>`;
-    let hero;
-    if (!S.start) {
-      hero = `<div class="card hero">
-        <h2><em>desafío</em> 14 días</h2>
-        <p class="muted">Elegí el día 1. Lo pueden cambiar después en Progreso.</p>
-        <div class="field"><input type="date" id="startInput" value="${hoy()}" aria-label="Fecha de inicio"></div>
-        <button class="btn" data-action="setStart">Empezar</button>
-      </div>`;
-    } else {
-      const nn = Math.max(0, Math.min(14, n));
-      const label = n < 1 ? `faltan ${1 - n} día${1 - n === 1 ? '' : 's'}` : n > 14 ? 'terminado' : `${n} <span class="muted" style="font-size:22px">de 14</span>`;
-      hero = `<div class="card hero">
-        <div class="hero-day">
-          <h2 style="white-space:nowrap"><em>día</em> ${label}</h2>
-          <div class="datenav">
-            <button class="icon-btn" data-action="prevDay" aria-label="Día anterior">${icon.left}</button>
-            <button class="icon-btn" data-action="nextDay" aria-label="Día siguiente">${icon.right}</button>
-          </div>
-        </div>
-        <p style="font-size:17px"><b style="font-weight:500">${Math.round(nn / 14 * 100)}%</b> <span class="muted">del desafío completado</span></p>
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="${nn}"><div style="width:${nn / 14 * 100}%"></div></div>
-        <div class="kv"><span>Termina</span><span>${esc(fechaLarga(addDays(S.start, 13)))}</span></div>
-        <div class="hr"></div>
-        ${f !== hoy() ? `<button class="link-row" data-action="goToday">Volver a hoy ${icon.chev}</button>` : `<button class="link-row" data-tab="progreso">Progreso y medidas ${icon.chev}</button>`}
-      </div>`;
-    }
-
-    const delDia = (S.comidas || []).filter((x) => x.user === S.user && x.fecha === f).sort((a, b) => a.ts - b.ts);
-    const ens = D.ensaladas[S.user];
-    const filasComida = delDia.length ? delDia.map((x) => `<div class="row">${fotoComida(x)}
-        <span class="grow"><span class="sub">${x.tipo === 'cena' ? 'Cena' : 'Almuerzo'}${x.ensalada ? ' · con ensalada' : ''}</span><b>${esc(x.receta && D.recetas[x.receta] ? D.recetas[x.receta].nombre : x.texto || 'Comida')}</b>${x.receta && x.texto ? `<span class="sub">${esc(x.texto)}</span>` : ''}</span>
-        <button class="icon-btn" data-action="comidaDel" data-id="${x.id}" aria-label="Borrar">${icon.close}</button></div>`).join('')
-      : '<div class="row"><span class="grow"><span class="sub">Todavía no registraste nada. Es opcional: sirve para acordarse qué funcionó.</span></span></div>';
+    const esHoy = f === hoy();
+    const hello = `<div class="hello"><h1><em>${esc(DIAS[d].toLowerCase())}</em> ${dt.getDate()}/${dt.getMonth() + 1}</h1>${esHoy ? '' : '<p>No es hoy</p>'}</div>`;
 
     const e = D.entreno[S.user][d];
     const otro = D.usuarios.find((u) => u.id !== S.user);
@@ -167,42 +133,29 @@
     } else if (e === 'correr') {
       entreno = `<div class="card"><div class="tit-row"><b style="font-size:17px">Correr · 15 min</b>${juntos}</div><p class="muted small" style="margin-top:6px">${esc(D.correr.tips[0])}</p></div>`;
     } else if (e === 'pilates') {
-      entreno = `<div class="card"><b style="font-size:17px">Pilates</b><p class="muted small">Tu clase de hoy es tu entrenamiento del día. Tildalo en el checklist cuando vuelvas.</p></div>`;
+      entreno = `<div class="card"><b style="font-size:17px">Pilates</b><p class="muted small">Tu clase de hoy es tu entrenamiento del día.</p></div>`;
     } else {
-      entreno = `<div class="card"><b style="font-size:17px">Día libre</b><p class="muted small">Caminata tranquila si tenés ganas. Hoy toca preparar la comida de la semana.</p></div>`;
+      entreno = `<div class="card"><b style="font-size:17px">Día libre</b><p class="muted small">Caminata tranquila si tenés ganas.</p></div>`;
     }
 
-    const items = D.habitos.map((h) => {
-      if (h.tipo === 'numero') {
-        return `<div class="row"><span class="grow"><b>${esc(h.titulo)}</b><span class="sub">${esc(h.detalle)}</span></span>
-          <input class="num" type="number" inputmode="numeric" min="0" step="100" placeholder="0" value="${c[h.id] || ''}" data-num="${h.id}" aria-label="${esc(h.titulo)}"></div>`;
-      }
-      const on = !!c[h.id];
-      return `<button class="row check ${on ? 'on' : ''}" data-action="toggle" data-id="${h.id}" aria-pressed="${on}">
-        <span class="box">${icon.check}</span>
-        <span class="grow"><b>${esc(h.titulo)}</b><span class="sub">${esc(h.detalle)}</span></span></button>`;
-    }).join('');
-
+    const on = !!c.entreno;
     const energia = [1, 2, 3, 4, 5].map((v) => `<button data-action="energia" data-v="${v}" aria-pressed="${c.energia === v}" aria-label="Energía ${v}">${v}</button>`).join('');
+    const nav = `<span class="datenav">${esHoy ? '' : `<button class="link-row" data-action="goToday" style="padding:0 8px">Hoy</button>`}
+        <button class="icon-btn" data-action="prevDay" aria-label="Día anterior">${icon.left}</button>
+        <button class="icon-btn" data-action="nextDay" aria-label="Día siguiente">${icon.right}</button></span>`;
+    const pasos = Number(c.pasos) > 0 ? `<div class="row"><span class="grow"><b>Pasos</b></span><span class="muted">${Number(c.pasos).toLocaleString('es-AR')}</span></div>` : '';
 
-    const sched = D.horario.map((h) => `<div><span class="t">${h.hora}</span><span class="c" style="background:${tipoColor[h.tipo]}"></span><span><b>${esc(h.titulo)}</b> <span class="muted">· ${esc(h.detalle)}</span></span></div>`).join('');
-
-    return cols(`<div style="order:1">${hello}</div><div style="order:2;margin-bottom:18px">${hero}</div>
-      <div class="section" style="order:4">
-        <div class="section-title"><h2>Comidas</h2><span>Ensalada cruda: ${ensaladasSemana(S.user, f)}/${ens.meta} esta semana</span></div>
-        <div class="group">${filasComida}</div>
-        <div class="btn-row"><button class="btn" data-action="registrar" data-tipo="almuerzo">+ Almuerzo</button><button class="btn" data-action="registrar" data-tipo="cena">+ Cena</button></div>
-        <button class="link-row" data-tab="comidas" style="padding:0 6px">Ver opciones de la semana ${icon.chev}</button>
-      </div>
-      <div class="section" style="order:5">
-        <div class="section-title"><h2>Entrenamiento</h2></div>
-        ${entreno}
-      </div>
-      <details class="card" style="order:6"><summary>Cómo se ve el día ${icon.chev}</summary><div class="sched">${sched}</div></details>`,
+    return cols(`<div style="order:1">${hello}</div>
+      <div class="section" style="order:2"><div class="section-title"><h2>Hoy toca</h2></div>${entreno}</div>
+      <button class="link-row" data-tab="comidas" style="order:4;padding:0 6px">Recetas e ideas ${icon.chev}</button>`,
       `<div class="section" style="order:3">
-        <div class="section-title"><h2>Checklist</h2><span>${hechos(c)}/${D.habitos.length}</span></div>
-        <div class="group">${items}
-          <div class="row"><span class="box" style="border-style:dashed"></span><span class="grow"><b>Energía</b><span class="sub">Del 1 al 5, ¿cómo te sentiste hoy?</span></span></div>
+        <div class="section-title"><h2>Seguimiento</h2>${nav}</div>
+        <div class="group">
+          <button class="row check ${on ? 'on' : ''}" data-action="toggle" data-id="entreno" aria-pressed="${on}">
+            <span class="box">${icon.check}</span>
+            <span class="grow"><b>Entrené</b><span class="sub">Tildalo cuando termines</span></span></button>
+          ${pasos}
+          <div class="row"><span class="box" style="border-style:dashed"></span><span class="grow"><b>Energía</b><span class="sub">Del 1 al 5, ¿cómo te sentiste?</span></span></div>
           <div class="scale-row"><div class="scale">${energia}</div></div>
         </div>
       </div>`);
@@ -210,8 +163,8 @@
 
   function vistaComidas() {
     const fila = (id) => { const r = D.recetas[id]; return `<button class="row" data-action="receta" data-id="${id}">${thumb(r)}<span class="grow"><b>${esc(r.nombre)}</b><span class="sub">${esc(r.tipo)} · ${esc(r.tiempo)}</span></span>${badgeListo(id)}<span class="chev">${icon.chev}</span></button>`; };
-    const ids = Object.keys(D.recetas);
-    return `<div class="section"><div class="section-title"><h2>Comidas</h2></div>
+    const ids = Object.keys(D.recetas).filter((id) => id !== 'mealprep');
+    return `<div class="section"><div class="section-title"><h2>Recetas</h2></div>
       <div class="card" style="display:flex;gap:16px;align-items:center">
         <div class="plate" role="img" aria-label="Plato: mitad verdura, un cuarto proteína, un cuarto carbohidratos"></div>
         <div class="legend"><b>La regla del plato</b>
@@ -273,53 +226,38 @@
 
   function vistaProgreso() {
     const u = S.user;
-    const md = S.medidas[u] || {};
-    const meta = md.altura ? (md.altura / 2).toFixed(1) : '—';
-    const dif = md.c1 && md.c14 ? (md.c14 - md.c1).toFixed(1) : null;
-    const ratio = (md.c14 || md.c1) && md.altura ? ((md.c14 || md.c1) / md.altura).toFixed(2) : null;
+    const hf = hoy();
+    // Últimas 4 semanas (lunes a domingo), la actual abajo
+    const semanas = [3, 2, 1, 0].map((k) => semanaDe(addDays(hf, -7 * k)));
+    const entrenoDe = (f) => !!peekChecks(u, f).entreno;
+    const estaSemana = semanas[3].filter(entrenoDe).length;
+    const energias = semanas[3].map((f) => Number(peekChecks(u, f).energia)).filter((x) => x > 0);
+    const prom = energias.length ? (energias.reduce((a, x) => a + x, 0) / energias.length).toFixed(1).replace('.', ',') : '—';
+    const total4 = semanas.flat().filter(entrenoDe).length;
+    let racha = 0;
+    for (let f = hf, i = 0; i < 400; i++, f = addDays(f, -1)) { if (entrenoDe(f)) racha++; else if (f !== hf) break; }
 
-    let grid = '<p class="muted small">Elegí la fecha de inicio para ver la grilla.</p>';
-    if (S.start) {
-      const nHoy = diaDesafio(hoy());
-      let g = '<div class="pgrid"><span></span>' + Array.from({ length: 14 }, (_, i) => `<span class="h">${i + 1}</span>`).join('');
-      D.usuarios.forEach((us) => {
-        g += `<span class="name">${esc(us.nombre)}</span>`;
-        for (let i = 0; i < 14; i++) {
-          const f = addDays(S.start, i);
-          const h = hechos(peekChecks(us.id, f));
-          const lvl = h === 0 ? '' : h <= 3 ? 'l1' : h <= 5 ? 'l2' : 'l3';
-          g += `<button class="dot ${lvl} ${i + 1 === nHoy ? 'now' : ''}" data-action="goDate" data-date="${f}" aria-label="${esc(us.nombre)}, día ${i + 1}: ${h} de ${D.habitos.length}"></button>`;
-        }
-      });
-      grid = g + '</div><p class="muted small">Más oscuro = más hábitos cumplidos. Tocá un día para completarlo.</p>';
-    }
-
-    const habitos = D.habitos.map((h, i) => `<div class="row"><span class="tag green">${i + 1}</span><span class="grow"><b>${esc(h.titulo)}</b><span class="sub">${esc(h.detalle)}</span></span></div>`).join('');
+    const cab = '<div class="mgrid">' + ORDEN_SEMANA.map((x) => `<span class="h">${DIAS_CORTOS[x][0]}</span>`).join('');
+    const celdas = semanas.map((sem) => sem.map((f) => {
+      const futuro = f > hf, t = entrenoDe(f), en = Number(peekChecks(u, f).energia) || 0;
+      return `<button class="mday ${t ? 'on' : ''} ${f === hf ? 'now' : ''} ${futuro ? 'fut' : ''}" data-action="goDate" data-date="${f}" aria-label="${esc(fechaLarga(f))}${t ? ', entrené' : ''}"><span>${parse(f).getDate()}</span>${en ? `<i>${en}</i>` : ''}</button>`;
+    }).join('')).join('');
     const nombre = D.usuarios.find((x) => x.id === u).nombre;
 
-    return cols(`<div class="card dark" style="display:flex;flex-direction:column;gap:8px;margin-bottom:22px">
-        <span class="eyebrow"><em style="font-size:20px;color:var(--ink)">el objetivo</em></span><h2 style="font-size:28px">${esc(D.objetivo.titulo)}</h2>
-        <p class="muted">${esc(D.objetivo.texto)}</p><p><b>Meta:</b> ${esc(D.objetivo.meta)}</p></div>
-      <div class="section"><div class="section-title"><h2>Los 14 días</h2></div><div class="card">${grid}</div></div>
-      <div class="section">
-        <div class="section-title"><h2>Medidas de ${esc(nombre)}</h2></div>
-        <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <p class="muted small">En ayunas, relajado, cinta entre la última costilla y la cadera. Siempre en el mismo lugar.</p>
+    return cols(`<div class="section"><div class="section-title"><h2>Progreso de ${esc(nombre)}</h2></div>
+        <div class="card" style="display:flex;flex-direction:column;gap:14px">
           <div class="grid2">
-            <div class="field"><label for="m-altura">Altura (cm)</label><input id="m-altura" type="number" inputmode="decimal" data-med="altura" value="${md.altura || ''}"></div>
-            <div class="stat"><span class="small muted">Meta de cintura</span><strong>${meta}${md.altura ? ' cm' : ''}</strong></div>
-            <div class="field"><label for="m-c1">Cintura día 1 (cm)</label><input id="m-c1" type="number" inputmode="decimal" step="0.1" data-med="c1" value="${md.c1 || ''}"></div>
-            <div class="field"><label for="m-c14">Cintura día 14 (cm)</label><input id="m-c14" type="number" inputmode="decimal" step="0.1" data-med="c14" value="${md.c14 || ''}"></div>
+            <div class="stat"><span class="small muted">Esta semana</span><strong>${estaSemana}</strong></div>
+            <div class="stat"><span class="small muted">Energía promedio</span><strong>${prom}</strong></div>
+            <div class="stat"><span class="small muted">Últimas 4 semanas</span><strong>${total4}</strong></div>
+            <div class="stat"><span class="small muted">Racha</span><strong>${racha} ${racha === 1 ? 'día' : 'días'}</strong></div>
           </div>
-          ${dif !== null ? `<div class="stat"><span class="small muted">Diferencia</span><strong>${dif > 0 ? '+' : ''}${dif} cm</strong></div>` : ''}
-          ${ratio ? `<p class="small">Cintura / altura: <b>${ratio}</b> ${ratio < 0.5 ? '· por debajo de 0,5 ✓' : '· la meta es menos de 0,5'}</p>` : ''}
-        </div>
-      </div>
-`, `<div class="section"><div class="section-title"><h2>Los 7 hábitos</h2></div><div class="group">${habitos}</div></div>
-      ${vistaSync()}
+          ${cab}${celdas}</div>
+          <p class="muted small">Oscuro = entrenaste. El número chico es la energía. Tocá un día para completarlo.</p>
+        </div></div>`,
+      `${vistaSync()}
       <div class="section"><div class="section-title"><h2>Ajustes</h2></div>
         <div class="card" style="display:flex;flex-direction:column;gap:10px">
-          <div class="field"><label for="startEdit">Fecha del día 1</label><input id="startEdit" type="date" value="${S.start || ''}" data-action-change="startEdit"></div>
           <p class="muted small">Además de la nube, todo queda guardado en este dispositivo. Las actualizaciones de la app no lo borran.</p>
           <p class="muted small">Foto del fondo: <a href="https://unsplash.com/photos/WVtzXcZbGpI" target="_blank" rel="noopener" style="color:inherit">yujeong Huh en Unsplash</a>.</p>
           <div class="btn-row"><button class="btn ghost" data-action="exportar">Guardar copia</button>
@@ -362,8 +300,6 @@
       ${r.ingredientes.length ? `<div class="card"><b>Ingredientes (para dos${r.tipo === 'Desayuno' ? '' : ', porciones chicas'})</b><ul class="ing" style="margin-top:8px">${r.ingredientes.map((i) => `<li>${esc(r.tipo === 'Desayuno' ? i : escalar(i))}</li>`).join('')}</ul></div>` : ''}
       <div><b>Paso a paso</b> <span class="muted small">· tocá un paso para tacharlo</span></div>
       <ol class="steps">${r.pasos.map((p, i) => `<li class="${done[i] ? 'done' : ''}" data-step="${i}" tabindex="0">${esc(p)}</li>`).join('')}</ol>
-      ${r.tipo === 'Almuerzo' || r.tipo === 'Cena' ? `<button class="btn" data-cocinado>${haceDias(id) === 0 ? 'Cocinado hoy ✓' : 'Lo cocinamos hoy'}</button>
-        <p class="muted small" style="text-align:center">${S.cocinado && S.cocinado[id] ? 'Última vez: ' + esc(fechaLarga(S.cocinado[id])) : 'Todavía no lo cocinaron'}</p>` : ''}
     </div>`;
     const cerrar = () => { back.remove(); document.body.style.overflow = ''; };
     back.addEventListener('click', (ev) => {
@@ -581,7 +517,7 @@
   });
 
   // ---------- Render ----------
-  const TABS = [['hoy', 'Hoy'], ['comidas', 'Comidas'], ['entreno', 'Entrenamiento'], ['super', 'Súper'], ['progreso', 'Progreso']];
+  const TABS = [['hoy', 'Hoy'], ['comidas', 'Recetas'], ['entreno', 'Entrenamiento'], ['super', 'Súper'], ['progreso', 'Progreso']];
   function render() {
     document.documentElement.classList.toggle('tema-jaz', S.user === 'jazmin');
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', S.user === 'jazmin' ? '#A0638C' : '#33608F');
