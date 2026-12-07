@@ -63,6 +63,14 @@ function connect() {
     }
     SHARED.forEach((k) => { if (k in remoto) S[k] = remoto[k] ?? (k === 'extras' ? [] : k === 'start' ? null : {}); });
     if (!('cocinado' in remoto)) APP.queue.push([['cocinado'], S.cocinado || {}]);
+    // Pasos que manda el atajo del iPhone (campos sueltos pasos_<usuario> y pasos_<usuario>_fecha)
+    for (const u of ['fran', 'jazmin']) {
+      const n = remoto['pasos_' + u], f = remoto['pasos_' + u + '_fecha'];
+      if (typeof n === 'number' && typeof f === 'string') {
+        S.checks = S.checks || {}; S.checks[u] = S.checks[u] || {}; S.checks[u][f] = S.checks[u][f] || {};
+        S.checks[u][f].pasos = n;
+      }
+    }
     APP.saveLocal();
     ready = true;
     flush();
